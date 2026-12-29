@@ -1,8 +1,22 @@
 package com.abhishek;
 
-import java.awt.*;
-import java.sql.*;
-import javax.swing.*;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 public class ATMSimulator extends JFrame {
@@ -23,7 +37,7 @@ public class ATMSimulator extends JFrame {
             conn = DriverManager.getConnection(
                 "jdbc:mysql://localhost:3306/atm_simulator",
                 "root",
-                "your_actual_password" // <-- Update with your MySQL password
+                "1234" // <-- Update with your MySQL password
             );
         } catch (SQLException e) {
             e.printStackTrace();
@@ -233,7 +247,7 @@ public class ATMSimulator extends JFrame {
 
     private void showMiniStatement() {
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT transaction_type, amount, transaction_date FROM transactions WHERE account_number=? ORDER BY transaction_date DESC LIMIT 5")) {
+                "SELECT transaction_type, amount, transaction_date FROM transactions WHERE account_number=? ORDER BY transaction_id DESC LIMIT 5")) {
             ps.setString(1, currentAccount);
             ResultSet rs = ps.executeQuery();
 

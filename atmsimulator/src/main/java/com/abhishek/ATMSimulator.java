@@ -1,12 +1,31 @@
 package com.abhishek;
 
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.sql.*;
 import java.util.Random;
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.table.DefaultTableModel;
 
 public class ATMSimulator extends JFrame {
+    // Dark-Blue ATM Color Palette
+    private static final Color BG_DARK = new Color(15, 23, 42);       // Deep Navy (#0F172A)
+    private static final Color CARD_BG = new Color(30, 41, 59);       // Slate Navy (#1E293B)
+    private static final Color HEADER_BG = new Color(10, 15, 30);     // Darker Header (#0A0F1E)
+    private static final Color BTN_PRIMARY = new Color(37, 99, 235);  // Royal Blue (#2563EB)
+    private static final Color BTN_HOVER = new Color(59, 130, 246);   // Bright Blue (#3B82F6)
+    private static final Color BTN_SECONDARY = new Color(51, 65, 85); // Muted Slate (#334155)
+    private static final Color BTN_SEC_HOVER = new Color(71, 85, 105);
+    private static final Color BTN_DANGER = new Color(185, 28, 28);   // Crimson (#B91C1C)
+    private static final Color BTN_DANGER_HOVER = new Color(220, 38, 38);
+    private static final Color TEXT_PRIMARY = new Color(248, 250, 252);
+    private static final Color TEXT_MUTED = new Color(148, 163, 184);
+    private static final Color BORDER_COLOR = new Color(51, 65, 85);
+
     Connection conn;
     String currentAccount;
     String currentHolderName;
@@ -16,6 +35,7 @@ public class ATMSimulator extends JFrame {
 
     public ATMSimulator() {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setResizable(false);
         connectDB();
         loginScreen();
         setLocationRelativeTo(null);
@@ -26,7 +46,7 @@ public class ATMSimulator extends JFrame {
             conn = DriverManager.getConnection(
                 "jdbc:mysql://localhost:3306/atm_simulator",
                 "root",
-                "1234" 
+                "1234"
             );
         } catch (SQLException e) {
             e.printStackTrace();
@@ -35,35 +55,113 @@ public class ATMSimulator extends JFrame {
         }
     }
 
+    private JPanel createHeader(String subtitle) {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(HEADER_BG);
+        header.setBorder(new CompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
+            new EmptyBorder(14, 20, 14, 20)
+        ));
+
+        JLabel title = new JLabel("NATIONAL ATM KIOSK");
+        title.setFont(new Font("SansSerif", Font.BOLD, 16));
+        title.setForeground(new Color(96, 165, 250)); // Soft Sky Blue
+
+        JLabel sub = new JLabel(subtitle);
+        sub.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        sub.setForeground(TEXT_MUTED);
+
+        header.add(title, BorderLayout.NORTH);
+        header.add(sub, BorderLayout.SOUTH);
+        return header;
+    }
+
+    private JButton createStyledButton(String text, Color baseColor, Color hoverColor) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btn.setForeground(TEXT_PRIMARY);
+        btn.setBackground(baseColor);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setBorder(new EmptyBorder(10, 16, 10, 16));
+
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btn.setBackground(hoverColor);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btn.setBackground(baseColor);
+            }
+        });
+        return btn;
+    }
+
+    private void styleTextField(JTextField field) {
+        field.setBackground(BG_DARK);
+        field.setForeground(TEXT_PRIMARY);
+        field.setCaretColor(TEXT_PRIMARY);
+        field.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        field.setBorder(new CompoundBorder(
+            new LineBorder(BORDER_COLOR, 1),
+            new EmptyBorder(6, 10, 6, 10)
+        ));
+    }
+
     private void loginScreen() {
         getContentPane().removeAll();
         currentAccount = null;
         currentHolderName = null;
 
-        setTitle("ATM Login");
-        setSize(360, 230);
+        setTitle("ATM Kiosk - Login");
+        setSize(400, 320);
+        setLayout(new BorderLayout());
+        getContentPane().setBackground(BG_DARK);
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 8, 12));
-        panel.setBorder(new EmptyBorder(22, 22, 22, 22));
+        add(createHeader("Insert card details or open a new account"), BorderLayout.NORTH);
 
-        panel.add(new JLabel("Account Number:"));
+        JPanel formPanel = new JPanel(new GridLayout(3, 2, 10, 14));
+        formPanel.setBackground(CARD_BG);
+        formPanel.setBorder(new EmptyBorder(24, 24, 24, 24));
+
+        JLabel accLabel = new JLabel("Account Number:");
+        accLabel.setForeground(TEXT_PRIMARY);
+        accLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        formPanel.add(accLabel);
+
         accField = new JTextField();
-        panel.add(accField);
+        styleTextField(accField);
+        formPanel.add(accField);
 
-        panel.add(new JLabel("PIN:"));
+        JLabel pinLabel = new JLabel("4-Digit PIN:");
+        pinLabel.setForeground(TEXT_PRIMARY);
+        pinLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        formPanel.add(pinLabel);
+
         pinField = new JPasswordField();
-        panel.add(pinField);
+        styleTextField(pinField);
+        formPanel.add(pinField);
 
-        JButton signUpBtn = new JButton("Create Account");
-        JButton loginBtn = new JButton("Login");
+        JButton signUpBtn = createStyledButton("Create Account", BTN_SECONDARY, BTN_SEC_HOVER);
+        JButton loginBtn = createStyledButton("Login", BTN_PRIMARY, BTN_HOVER);
 
         signUpBtn.addActionListener(e -> createAccount());
         loginBtn.addActionListener(e -> login());
 
-        panel.add(signUpBtn);
-        panel.add(loginBtn);
+        formPanel.add(signUpBtn);
+        formPanel.add(loginBtn);
 
-        add(panel);
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(BG_DARK);
+        wrapper.setBorder(new EmptyBorder(16, 16, 16, 16));
+        wrapper.add(formPanel, BorderLayout.CENTER);
+
+        add(wrapper, BorderLayout.CENTER);
+        getRootPane().setDefaultButton(loginBtn); // Allows pressing Enter to login
         revalidate();
         repaint();
         setVisible(true);
@@ -74,7 +172,7 @@ public class ATMSimulator extends JFrame {
         JPasswordField pinInput = new JPasswordField();
         JTextField depositInput = new JTextField("1000");
 
-        JPanel form = new JPanel(new GridLayout(3, 2, 6, 8));
+        JPanel form = new JPanel(new GridLayout(3, 2, 8, 10));
         form.add(new JLabel("Full Name:"));
         form.add(nameInput);
         form.add(new JLabel("4-Digit PIN:"));
@@ -184,23 +282,24 @@ public class ATMSimulator extends JFrame {
 
     private void showMainMenu() {
         getContentPane().removeAll();
-        setTitle("ATM Menu - " + currentHolderName);
-        setSize(360, 380);
+        setTitle("ATM Kiosk - " + currentHolderName);
+        setSize(450, 390);
+        setLayout(new BorderLayout());
+        getContentPane().setBackground(BG_DARK);
 
-        JPanel panel = new JPanel(new GridLayout(8, 1, 8, 8));
-        panel.setBorder(new EmptyBorder(15, 25, 15, 25));
+        add(createHeader("Welcome, " + currentHolderName + "  |  A/C: " + currentAccount), BorderLayout.NORTH);
 
-        JLabel welcomeLabel = new JLabel("Welcome, " + currentHolderName, SwingConstants.CENTER);
-        welcomeLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
-        panel.add(welcomeLabel);
+        JPanel gridPanel = new JPanel(new GridLayout(4, 2, 12, 12));
+        gridPanel.setBackground(BG_DARK);
+        gridPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JButton depositBtn = new JButton("Deposit Money");
-        JButton withdrawBtn = new JButton("Withdraw Money");
-        JButton transferBtn = new JButton("Transfer Money");
-        JButton balanceBtn = new JButton("Check Balance");
-        JButton miniStmtBtn = new JButton("Mini Statement");
-        JButton changePinBtn = new JButton("Change PIN");
-        JButton logoutBtn = new JButton("Logout");
+        JButton depositBtn = createStyledButton("Deposit Money", BTN_PRIMARY, BTN_HOVER);
+        JButton withdrawBtn = createStyledButton("Withdraw Money", BTN_PRIMARY, BTN_HOVER);
+        JButton transferBtn = createStyledButton("Transfer Money", BTN_SECONDARY, BTN_SEC_HOVER);
+        JButton balanceBtn = createStyledButton("Check Balance", BTN_SECONDARY, BTN_SEC_HOVER);
+        JButton miniStmtBtn = createStyledButton("Mini Statement", BTN_SECONDARY, BTN_SEC_HOVER);
+        JButton changePinBtn = createStyledButton("Change PIN", BTN_SECONDARY, BTN_SEC_HOVER);
+        JButton logoutBtn = createStyledButton("Logout", BTN_DANGER, BTN_DANGER_HOVER);
 
         depositBtn.addActionListener(e -> depositMoney());
         withdrawBtn.addActionListener(e -> withdrawMoney());
@@ -210,15 +309,16 @@ public class ATMSimulator extends JFrame {
         changePinBtn.addActionListener(e -> changePIN());
         logoutBtn.addActionListener(e -> loginScreen());
 
-        panel.add(depositBtn);
-        panel.add(withdrawBtn);
-        panel.add(transferBtn);
-        panel.add(balanceBtn);
-        panel.add(miniStmtBtn);
-        panel.add(changePinBtn);
-        panel.add(logoutBtn);
+        gridPanel.add(depositBtn);
+        gridPanel.add(withdrawBtn);
+        gridPanel.add(transferBtn);
+        gridPanel.add(balanceBtn);
+        gridPanel.add(miniStmtBtn);
+        gridPanel.add(changePinBtn);
+        gridPanel.add(new JLabel()); // Spacer cell
+        gridPanel.add(logoutBtn);
 
-        add(panel);
+        add(gridPanel, BorderLayout.CENTER);
         revalidate();
         repaint();
     }
@@ -426,23 +526,34 @@ public class ATMSimulator extends JFrame {
 
     private void showMiniStatement() {
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT transaction_type, amount, transaction_date FROM transactions WHERE account_number=? ORDER BY transaction_id DESC LIMIT 5")) {
+                "SELECT transaction_date, transaction_type, amount FROM transactions WHERE account_number=? ORDER BY transaction_id DESC LIMIT 5")) {
             ps.setString(1, currentAccount);
             try (ResultSet rs = ps.executeQuery()) {
-                StringBuilder stmt = new StringBuilder("Last 5 Transactions:\n\n");
-                boolean hasRows = false;
+                String[] columns = {"Date & Time", "Type", "Amount (₹)"};
+                DefaultTableModel model = new DefaultTableModel(columns, 0);
+
                 while (rs.next()) {
-                    hasRows = true;
-                    stmt.append(rs.getString("transaction_date")).append("  |  ")
-                        .append(rs.getString("transaction_type")).append(": ₹")
-                        .append(String.format("%.2f", rs.getDouble("amount"))).append("\n");
+                    model.addRow(new Object[]{
+                        rs.getString("transaction_date"),
+                        rs.getString("transaction_type"),
+                        String.format("%.2f", rs.getDouble("amount"))
+                    });
                 }
 
-                if (!hasRows) {
-                    stmt.append("No transactions found yet.");
+                if (model.getRowCount() == 0) {
+                    JOptionPane.showMessageDialog(this, "No transactions found yet.");
+                    return;
                 }
 
-                JOptionPane.showMessageDialog(this, stmt.toString());
+                JTable table = new JTable(model);
+                table.setEnabled(false);
+                table.setRowHeight(24);
+                table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
+
+                JScrollPane scrollPane = new JScrollPane(table);
+                scrollPane.setPreferredSize(new Dimension(400, 155));
+
+                JOptionPane.showMessageDialog(this, scrollPane, "Mini Statement (Last 5)", JOptionPane.PLAIN_MESSAGE);
             }
         } catch (Exception e) {
             e.printStackTrace();
